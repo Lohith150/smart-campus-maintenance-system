@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Maintenance System</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#f3f5f9;color:#202b3c}
+header{background:#172b4d;color:white;padding:24px 5%}
+header h1{margin:0 0 8px}main{max-width:1100px;margin:25px auto;padding:0 18px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button{background:#2457a7;color:white;border:0;padding:10px 15px;border-radius:6px;cursor:pointer}
+button:hover{background:#173e7c}
+section{background:white;padding:20px;border-radius:10px;margin-bottom:18px;box-shadow:0 2px 9px #0000000c}
+input,select,textarea{display:block;width:100%;padding:11px;margin:8px 0 14px;border:1px solid #ccd3df;border-radius:6px}
+textarea{min-height:75px}label{font-size:14px;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7fa;padding:14px;border-radius:6px;max-height:350px;overflow:auto}
+h2{margin-top:0}.hidden{display:none}#message{padding:10px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>Smart Campus Maintenance</h1>
+<p>Campus Service & Maintenance Management System</p>
+</header>
+<main>
+<div id="message"></div>
+<nav>
+<button onclick="show('dashboard')">Dashboard</button>
+<button onclick="show('departments')">Departments</button>
+<button onclick="show('assets')">Assets</button>
+<button onclick="show('users')">Users</button>
+<button onclick="show('requests')">Requests</button>
+<button onclick="show('updates')">Maintenance Updates</button>
+</nav>
+
+<section id="dashboard">
+<h2>System Dashboard</h2>
+<p>Manage campus equipment, users and maintenance requests.</p>
+<div class="grid">
+<div><h3>Departments</h3><button onclick="load('departments','departmentList')">View Departments</button></div>
+<div><h3>Assets</h3><button onclick="load('assets','assetList')">View Assets</button></div>
+<div><h3>Users</h3><button onclick="load('users','userList')">View Users</button></div>
+<div><h3>Requests</h3><button onclick="load('requests','requestList')">View Requests</button></div>
+</div>
+</section>
+
+<section id="departments" class="hidden">
+<h2>Departments</h2>
+<form onsubmit="createDepartment(event)">
+<label>Department name</label><input id="dname" required>
+<label>Building</label><input id="building" required>
+<label>Floor</label><input id="floor" type="number" min="0" required>
+<button>Create Department</button>
+</form>
+<button onclick="load('departments','departmentList')">Refresh Departments</button>
+<pre id="departmentList"></pre>
+</section>
+
+<section id="assets" class="hidden">
+<h2>Assets</h2>
+<form onsubmit="createAsset(event)">
+<label>Asset name</label><input id="aname" required>
+<label>Asset type</label><select id="atype"><option>ELECTRONIC</option><option>FURNITURE</option><option>EQUIPMENT</option><option>OTHER</option></select>
+<label>Location</label><input id="location" required>
+<label>Department ID</label><input id="adept" type="number" value="2" required>
+<button>Create Asset</button>
+</form>
+<button onclick="load('assets','assetList')">Refresh Assets</button>
+<pre id="assetList"></pre>
+</section>
+
+<section id="users" class="hidden">
+<h2>Users</h2>
+<form onsubmit="createUser(event)">
+<label>Full name</label><input id="fullname" required>
+<label>Email</label><input id="email" type="email" required>
+<label>Password (demo only)</label><input id="password" type="password" required>
+<label>Role</label><select id="role"><option>STUDENT</option><option>FACULTY</option><option>TECHNICIAN</option><option>ADMIN</option></select>
+<label>Department ID (optional)</label><input id="udept" type="number" placeholder="2">
+<button>Create User</button>
+</form>
+<button onclick="load('users','userList')">Refresh Users</button>
+<pre id="userList"></pre>
+</section>
+
+<section id="requests" class="hidden">
+<h2>Maintenance Requests</h2>
+<form onsubmit="createRequest(event)">
+<label>Title</label><input id="title" required>
+<label>Description</label><textarea id="description" required></textarea>
+<label>Priority</label><select id="priority"><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>URGENT</option></select>
+<label>User ID</label><input id="requestUser" type="number" required>
+<label>Asset ID</label><input id="requestAsset" type="number" required>
+<button>Create Request</button>
+</form>
+<button onclick="load('requests','requestList')">Refresh Requests</button>
+<pre id="requestList"></pre>
+</section>
+
+<section id="updates" class="hidden">
+<h2>Maintenance Updates</h2>
+<form onsubmit="createUpdate(event)">
+<label>Request ID</label><input id="updateRequest" type="number" required>
+<label>Technician ID (optional)</label><input id="updateTechnician" type="number">
+<label>Work description</label><textarea id="updateDescription" required></textarea>
+<label>Status (optional)</label><select id="updateStatus"><option value="">No status change</option><option>ASSIGNED</option><option>IN_PROGRESS</option><option>RESOLVED</option><option>CLOSED</option></select>
+<button>Add Maintenance Update</button>
+</form>
+<button onclick="load('maintenance-updates','updateList')">Refresh Updates</button>
+<pre id="updateList"></pre>
+</section>
+</main>
+<script>
+const api='/api';
+function message(text){document.getElementById('message').textContent=text}
+function show(id){
+ document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+}
+async function call(path,options={}){
+ const response=await fetch(api+'/'+path,{headers:{'Content-Type':'application/json'},...options});
+ if(!response.ok) throw new Error(await response.text()||'HTTP '+response.status);
+ if(response.status===204)return 'Deleted successfully';
+ return response.json();
+}
+async function load(path,target){
+ try{
+  const data=await call(path);
+  document.getElementById(target).textContent=JSON.stringify(data,null,2);
+  message('Data loaded successfully');
+ }catch(e){message('Error: '+e.message)}
+}
+async function submit(path,data){
+ try{const result=await call(path,{method:'POST',body:JSON.stringify(data)});
+ message('Created successfully. ID: '+(result.userId||result.assetId||result.requestId||result.updateId||result.departmentId||'OK'));
+ }catch(e){message('Error: '+e.message)}
+}
+function createDepartment(e){
+ e.preventDefault();submit('departments',{departmentName:dname.value,building:building.value,floor:Number(floor.value)});
+}
+function createAsset(e){
+ e.preventDefault();submit('assets',{assetName:aname.value,assetType:atype.value,location:location.value,department:{departmentId:Number(adept.value)}});
+}
+function createUser(e){
+ e.preventDefault();const d={fullName:fullname.value,email:email.value,password:password.value,role:role.value};
+ if(udept.value)d.department={departmentId:Number(udept.value)};
+ submit('users',d);
+}
+function createRequest(e){
+ e.preventDefault();submit('requests',{title:title.value,description:description.value,priority:priority.value,user:{userId:Number(requestUser.value)},asset:{assetId:Number(requestAsset.value)}});
+}
+function createUpdate(e){
+ e.preventDefault();const d={description:updateDescription.value,maintenanceRequest:{requestId:Number(updateRequest.value)}};
+ if(updateTechnician.value)d.technician={userId:Number(updateTechnician.value)};
+ if(updateStatus.value)d.status=updateStatus.value;
+ submit('maintenance-updates',d);
+}
+</script>
+</body>
+</html>
